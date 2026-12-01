@@ -8,55 +8,38 @@ HandLandmarker = mp.tasks.vision.HandLandmarker
 HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
 RunningMode = mp.tasks.vision.RunningMode
 
-MODEL_PATH = "models/hand_landmarker.task"
-INDEX_TIP = 8  # bout de l'index
+INDEX_TIP = 8
 
 
-def main():
-    options = HandLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=MODEL_PATH),
-        running_mode=RunningMode.VIDEO,
-        num_hands=1,
-        min_hand_detection_confidence=0.7,
-        min_tracking_confidence=0.7,
+class HandTracker:
+    def __init__(self, model_path="models/hand_landmarker.task"):
+        options = HandLandmarkerOptions(
+            base_options=BaseOptions(model_asset_path=model_path),
+            running_mode=RunningMode.VIDEO,
+            num_hands=1,
+            min_hand_detection_confidence=0.7,
+            min_tracking_confidence=0.7,
+        )
+        self.landmarker = HandLandmarker.create_from_options(options)
+        self.start = time.time()
+
+    def detect(self, frame_bgr):
+        """Renvoie les 21 points de la main, ou None si aucune main."""
+        rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        timestamp_ms = int((time.time() - self.start) * 1000)
+        result = self.landmarker.detect_for_video(mp_image, timestamp_ms)
+        return result.hand_landmarks[0] if result.hand_landmarks else None
+
+    def close(self):
+        self.landmarker.close()
+
+
+def is_writing(hand):
+    """Vrai si l'index est levé et les 3 autres doigts sont repliés."""
+    index_up = hand[8].y < hand[6].y  # bout de l'index au-dessus de son articulation
+    others_down = all(
+        hand[tip].y > hand[pip].y
+        for tip, pip in ((12, 10), (16, 14), (20, 18))  # majeur, annulaire, auriculaire
     )
-
-    cap = cv2.VideoCapture(0)
-    start = time.time()
-
-    with HandLandmarker.create_from_options(options) as landmarker:
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                break
-
-            frame = cv2.flip(frame, 1)  # effet miroir
-            h, w, _ = frame.shape
-
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-            timestamp_ms = int((time.time() - start) * 1000)
-
-            result = landmarker.detect_for_video(mp_image, timestamp_ms)
-
-            if result.hand_landmarks:
-                hand = result.hand_landmarks[0]
-
-                # les 21 points de la main (petits cercles blancs)
-                for lm in hand:
-                    cv2.circle(frame, (int(lm.x * w), int(lm.y * h)), 4, (255, 255, 255), -1)
-
-                # le bout de l'index (grand cercle vert)
-                tip = hand[INDEX_TIP]
-                cv2.circle(frame, (int(tip.x * w), int(tip.y * h)), 10, (0, 255, 0), -1)
-
-            cv2.imshow("Air Writing", frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
-                break
-
-    cap.release()
-    cv2.destroyAllWindows()
-
-
-if __name__ == "__main__":
-    main()
+    return index_up and others_down

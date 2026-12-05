@@ -29,7 +29,7 @@ def main():
         "KNN (k=3)": KNeighborsClassifier(n_neighbors=3),
         "Régression logistique": LogisticRegression(max_iter=3000),
         "Random Forest": RandomForestClassifier(n_estimators=300, random_state=42, n_jobs=-1),
-        "SVM (RBF)": SVC(C=10, gamma="scale"),
+        "SVM (RBF)": SVC(C=10, gamma="scale", probability=True),
     }
 
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)

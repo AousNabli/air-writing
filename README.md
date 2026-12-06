@@ -40,9 +40,10 @@ python app.py                     # démo temps réel
 | Geste / touche | Action |
 |---|---|
 | Index levé, autres doigts repliés | Écrire |
-| Poing ou main ouverte | Pause |
-| Pause de 1,2 s | Prédiction de la lettre |
-| `c` | Effacer |
+| Poing | Pause entre les lettres, la lettre est reconnue après 1,2 s |
+| Main ouverte tenue 1,5 s (ou `Entrée`) | Affiche le mot final |
+| `b` | Supprime la dernière lettre |
+| `c` | Efface tout |
 | `q` | Quitter |
 
 ## Données
